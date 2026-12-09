@@ -1,0 +1,6 @@
+vac-enc - Fast and simple Opus command-line frontend
+https://github.com/gianni-rosato/vac-enc (commit df01b8b)
+License: GPL-3.0 (see LICENSE)
+
+Static Windows x64 build: MSYS2 CLANG64, libopus 1.6.1, libopusenc 0.3, libsoxr 0.1.3.
+Usage: vac-enc.exe [-b kbps] <WAVE/FLAC input> <Ogg Opus output>

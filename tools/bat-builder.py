@@ -57,7 +57,7 @@ def prompt_number(prompt_text, default, minimum, maximum, integer_only=False):
 SPEED_NAMES = {"2": "slower", "4": "slow"}
 
 
-def params_for_content(crf, luminance_qp_bias, distortion_bias_preset, is_anime):
+def params_for_content(crf, luminance_qp_bias, distortion_bias_preset, is_anime, grain_param="--photon-noise 200"):
     crf_param = f"--crf {crf} "
     alt_cdef_param = " --enable-alt-cdef 1" if is_anime else ""
     luminance_param = f" --luminance-qp-bias {luminance_qp_bias}"
@@ -65,28 +65,25 @@ def params_for_content(crf, luminance_qp_bias, distortion_bias_preset, is_anime)
 
     # Auto-Boost-Av1an-portable SVT-AV1-Essential defaults.
     fast_params = f"{crf_param}--enable-dlf 2{alt_cdef_param}{distortion_param}{luminance_param}"
-    final_params = f"{crf_param}--enable-dlf 2{alt_cdef_param}{distortion_param}{luminance_param} --photon-noise 200"
+    final_params = f"{crf_param}--enable-dlf 2{alt_cdef_param}{distortion_param}{luminance_param} {grain_param}"
 
     return fast_params, final_params
 
 
-def build_batch_script(crf, luminance_qp_bias, distortion_bias_preset, use_avx512, metric_flag, is_anime,
-                       preset="4"):
+def build_batch_script(crf, luminance_qp_bias, distortion_bias_preset, is_anime,
+                       preset="4", grain_param="--photon-noise 200"):
     fast_params, final_params = params_for_content(
-        crf, luminance_qp_bias, distortion_bias_preset, is_anime)
+        crf, luminance_qp_bias, distortion_bias_preset, is_anime, grain_param)
     fast_speed = "faster"
     # A named speed where SVT-AV1-Essential has one, otherwise the bare preset number.
     final_speed = SPEED_NAMES.get(preset, preset)
-    avx512_flag = "--avx512" if use_avx512 else ""
 
     script = "@echo off\n"
     script += f'set "FAST_PARAMS={fast_params}"\n'
     script += f'set "FINAL_PARAMS={final_params}"\n'
     script += f'set "FAST_SPEED={fast_speed}"\n'
     script += f'set "FINAL_SPEED={final_speed}"\n'
-    script += f'set "AVX512_FLAG={avx512_flag}"\n'
     script += ":: To change quality, edit --crf in both FAST_PARAMS and FINAL_PARAMS so they stay matching.\n"
-    script += ":: Leave AVX512_FLAG empty unless you are sure your CPU supports AVX-512.\n"
     script += ":: You can edit this file with Notepad++.\n"
     script += ":: FAST_PARAMS and FINAL_PARAMS must be matching with the exception of photon/film-grain:\n"
     script += ":: Only use --photon-noise or --film-grain in FINAL_PARAMS, adding it to FAST_PARAMS will break metrics.\n"
@@ -107,8 +104,8 @@ def build_batch_script(crf, luminance_qp_bias, distortion_bias_preset, use_avx51
     script += "echo. > \"tools\\bat-used-%~nx0.txt\"\n\n"
     script += ":: Call dispatch.py with parameters\n"
     script += (
-        "\"VapourSynth\\python.exe\" \"tools\\dispatch.py\" %AVX512_FLAG% "
-        f"{metric_flag} --final-speed %FINAL_SPEED% --fast-speed %FAST_SPEED% "
+        "\"VapourSynth\\python.exe\" \"tools\\dispatch.py\" "
+        "--final-speed %FINAL_SPEED% --fast-speed %FAST_SPEED% "
         "--fast-params \"%FAST_PARAMS%\" --final-params \"%FINAL_PARAMS%\"\n\n"
     )
     script += "echo All tasks finished.\n"
@@ -126,7 +123,7 @@ def main():
     print("Just answer the questions below and your script will be ready to run.\n")
 
     print("\n--------------------------------------------------------")
-    print("STEP 1 OF 7: Choose a Quality Level (CRF)")
+    print("STEP 1 OF 6: Choose a Quality Level (CRF)")
     print("--------------------------------------------------------")
     print("CRF controls the balance between file size and visual quality.")
     print("Lower numbers = higher quality + larger file size.")
@@ -141,7 +138,7 @@ def main():
     crf = prompt_number("Enter a CRF value [1-63] (Press Enter to use the default of 30): ", 30, 1, 63)
 
     print("\n--------------------------------------------------------")
-    print("STEP 2 OF 7: Fidelity / Detail Preservation")
+    print("STEP 2 OF 6: Fidelity / Detail Preservation")
     print("--------------------------------------------------------")
     print("This SVT-AV1-Essential setting controls how aggressively the")
     print("encoder preserves fine detail vs. smoothing things out to save space.\n")
@@ -158,7 +155,7 @@ def main():
         "Select a fidelity level [0-4] (Press Enter for 0): ", 0, 0, 4, integer_only=True)
 
     print("\n--------------------------------------------------------")
-    print("STEP 3 OF 7: Encoding Speed (Preset)")
+    print("STEP 3 OF 6: Encoding Speed (Preset)")
     print("--------------------------------------------------------")
     print("This controls how much time and CPU power the encoder spends")
     print("searching for efficient ways to store your video.")
@@ -186,7 +183,7 @@ def main():
         4, 0, 4, integer_only=True)
 
     print("\n--------------------------------------------------------")
-    print("STEP 4 OF 7: Dark Scene Quality Boost")
+    print("STEP 4 OF 6: Dark Scene Quality Boost")
     print("--------------------------------------------------------")
     print("By default, AV1 treats dark/low-light scenes as less important")
     print("and gives them less detail. This can cause banding or")
@@ -201,30 +198,35 @@ def main():
         "Enter luminance QP bias [0-100] (Press Enter for 10): ", 10, 0, 100, integer_only=True)
 
     print("\n--------------------------------------------------------")
-    print("STEP 5 OF 7: Quality Metric")
+    print("STEP 5 OF 6: Grain / Noise")
     print("--------------------------------------------------------")
-    print("Which metric should Auto-Boost use to measure quality?\n")
-    print("  1: SSIMULACRA 2")
-    print("     Slower, more accurate.\n")
-    print("  2: XPSNR")
-    print("     Faster, less accurate.\n")
-    metric_choice = input("Select metric (Press Enter for SSIMULACRA 2): ").strip()
-    metric_name = "xpsnr" if metric_choice == "2" else "ssim2"
-    metric_flag = "" if metric_name == "xpsnr" else "--ssimu2"
+    print("AV1 smooths away fine grain and noise. Adding synthetic grain back")
+    print("in the final encode keeps the picture natural and hides banding.\n")
+    print("  1: Photon noise -- DEFAULT. Adds a uniform, film-like noise layer.")
+    print("     A minimum of 200 is suggested to mitigate banding.")
+    print("  2: Auto film grain -- The encoder analyses the source and")
+    print("     matches its existing grain automatically.")
+    print("  3: Manual film grain -- Denoises the source and re-synthesises")
+    print("     grain at a strength you pick.\n")
+    grain_choice = input("Select grain mode [1-3] (Press Enter for Photon noise): ").strip()
+    if grain_choice == "2":
+        grain_param = "--film-grain -1"
+        grain_slug = "fgauto"
+    elif grain_choice == "3":
+        print("\nFilm grain strength: 1 = very light, 8-12 = typical film, 50 = maximum.")
+        film_grain = prompt_number(
+            "Enter film grain strength [1-50]: ", 6, 1, 50, integer_only=True)
+        grain_param = f"--film-grain {film_grain}"
+        grain_slug = f"fg{film_grain}"
+    else:
+        print("\nPhoton noise strength: a minimum of 200 is suggested to mitigate banding.")
+        photon = prompt_number(
+            "Enter photon noise strength [1-1000] (Press Enter for 200): ", 200, 1, 1000, integer_only=True)
+        grain_param = f"--photon-noise {photon}"
+        grain_slug = f"pn{photon}"
 
     print("\n--------------------------------------------------------")
-    print("STEP 6 OF 7: AVX-512 CPU Support")
-    print("--------------------------------------------------------")
-    print("Some SVT-AV1-Essential builds have an AVX-512 optimized exe.")
-    print("Only select Yes if you are sure your CPU supports AVX-512.")
-    print("If you are not sure, press Enter for the default: No.\n")
-    print("  1: Yes -- Use the AVX-512 optimized encoder executable")
-    print("  2: No  -- Use the standard encoder executable\n")
-    avx_choice = input("Does your CPU support AVX-512? [1 Yes / 2 No] (Press Enter for No): ").strip()
-    use_avx512 = avx_choice == "1"
-
-    print("\n--------------------------------------------------------")
-    print("STEP 7 OF 7: Content Type")
+    print("STEP 6 OF 6: Content Type")
     print("--------------------------------------------------------")
     print("What type of content are you encoding?\n")
     print("  1: Anime")
@@ -232,12 +234,11 @@ def main():
     content_choice = input("Select content type (Press Enter for Anime): ").strip()
     is_anime = content_choice != "2"
 
-    avx_suffix = "-avx512" if use_avx512 else ""
     content_slug = "anime" if is_anime else "liveaction"
     output_filename = (
-        f"batbuilder-{content_slug}-{metric_name}-d{distortion_bias_preset}-crf{crf}-p{preset}{avx_suffix}.bat")
+        f"batbuilder-{content_slug}-d{distortion_bias_preset}-crf{crf}-p{preset}-{grain_slug}.bat")
     script = build_batch_script(
-        crf, luminance_qp_bias, distortion_bias_preset, use_avx512, metric_flag, is_anime, preset)
+        crf, luminance_qp_bias, distortion_bias_preset, is_anime, preset, grain_param)
 
     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     file_path = os.path.join(root_dir, output_filename)

@@ -3,6 +3,9 @@ import subprocess
 import os
 import shutil
 import glob
+import re
+import urllib.parse
+import urllib.request
 from wakepy import keep
 
 SVT_BUILD_ROOT = os.path.join("SVT-AV1-Essential builds", "SVT-AV1-Essential_v4.0.1-Essential")
@@ -69,6 +72,83 @@ def copy_svt_encoder(tools_dir, input_dir, use_avx512):
     except Exception as e:
         print(f"[Dispatch] ERROR: Failed to copy SvtAv1EncApp.exe: {e}")
         sys.exit(1)
+
+# --- ntfy notifications (set up with extras\ntfy-setup.bat) ---
+# settings.txt in the package root may hold one or more ntfy= lines naming an
+# ntfy.txt (secretword= / pcname=). Without one, tools\ntfy.txt is tried.
+# A missing or broken config is never fatal: notifications are simply skipped.
+
+def load_ntfy_locations(settings_path):
+    locations = []
+    try:
+        with open(settings_path, "r", encoding="utf-8", errors="replace") as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith(("#", ";", "[")) or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key.strip().lower() == "ntfy":
+                    locations.append(value.strip())
+    except OSError:
+        pass
+    return locations or [""]
+
+
+def resolve_ntfy_path(configured_path, root_dir, tools_dir):
+    configured_path = (configured_path or "").strip().strip('"')
+    if not configured_path:
+        return os.path.join(tools_dir, "ntfy.txt")
+    if re.match(r"^[A-Za-z]:[\\/]", configured_path) or os.path.isabs(configured_path):
+        return configured_path
+    return os.path.join(root_dir, configured_path)
+
+
+def read_ntfy_config(root_dir, tools_dir):
+    for location in load_ntfy_locations(os.path.join(root_dir, "settings.txt")):
+        if location.lower() in ("false", "off", "none", "disabled"):
+            continue
+        ntfy_path = resolve_ntfy_path(location, root_dir, tools_dir)
+        if not os.path.exists(ntfy_path):
+            continue
+        config = {}
+        try:
+            with open(ntfy_path, "r", encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    stripped = line.strip()
+                    if not stripped or stripped.startswith(("#", ";")):
+                        continue
+                    if "=" in stripped:
+                        key, value = stripped.split("=", 1)
+                        config[key.strip().lower()] = value.strip()
+                    elif "secretword" not in config:
+                        config["secretword"] = stripped
+        except OSError:
+            continue
+        if config.get("secretword", "").strip():
+            return config
+    return {}
+
+
+def send_ntfy_notification(root_dir, tools_dir, title, message):
+    config = read_ntfy_config(root_dir, tools_dir)
+    secret_word = config.get("secretword", "").strip()
+    if not secret_word:
+        return False
+    pc_name = config.get("pcname", "").strip() or "this PC"
+    request = urllib.request.Request(
+        f"https://ntfy.sh/{urllib.parse.quote(secret_word, safe='')}",
+        data=f"{message}\nPC: {pc_name}".encode("utf-8"),
+        headers={"Title": title, "Tags": "movie_camera", "Priority": "default"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            response.read()
+        print("[Dispatch] ntfy notification sent.")
+        return True
+    except Exception:
+        return False
+
 
 def main():
     # --- Configuration ---
@@ -274,6 +354,9 @@ def main():
         except Exception as e:
             print(f"[Dispatch] Execution error: {e}")
 
+        if not encoding_success:
+            send_ntfy_notification(root_dir, tools_dir, "Auto-Boost encode failed", "An encode failed.")
+
         if encoding_success:
             # 4. External Scripts
             mux_script = os.path.join(tools_dir, "mux.py")
@@ -313,6 +396,9 @@ def main():
                     print(f"[Dispatch] Output ready: {destination}")
                 except Exception as e:
                     print(f"[Dispatch] Error moving output: {e}")
+
+    send_ntfy_notification(root_dir, tools_dir, "Auto-Boost encode complete",
+                           "All queued encodes are complete.")
 
     # --- Final Cleanup ---
     print("[Dispatch] All files processed. Running Cleanup...")

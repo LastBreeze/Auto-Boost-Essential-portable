@@ -27,7 +27,7 @@ stop_display = threading.Event()
 # Regex for FFMPEG progress parsing
 re_ffmpeg = re.compile(r"time=\s*(\S+).*bitrate=\s*(\S+).*speed=\s*(\S+)")
 
-# Regex for OPUSENC progress parsing
+# Regex for vac-enc progress parsing
 # Matches "99%" or " 9%" at the end of the string or surrounded by spaces/brackets
 re_opus_pct = re.compile(r"(\d+)%")
 
@@ -39,7 +39,7 @@ ROOT_DIR = SCRIPT_DIR.parent
 # TOOLS
 FFMPEG_EXE = ROOT_DIR / "tools" / "av1an" / "ffmpeg.exe"
 FFPROBE_EXE = ROOT_DIR / "tools" / "av1an" / "ffprobe.exe" 
-OPUSENC_EXE = ROOT_DIR / "tools" / "opus" / "opusenc.exe"
+VAC_ENC_EXE = ROOT_DIR / "tools" / "vac-enc" / "vac-enc.exe"
 MKV_DIR = ROOT_DIR / "tools" / "MKVToolNix"
 MKVMERGE_EXE = MKV_DIR / "mkvmerge.exe"
 MKVEXTRACT_EXE = MKV_DIR / "mkvextract.exe"
@@ -412,7 +412,7 @@ def worker_opus(slot_id):
         
         slot_status[slot_id] = f"{slot_id+1}: [OPUS] {fname}.. Init ({display_ch} @ {bitrate}k)"
 
-        cmd = [OPUSENC_EXE, '--bitrate', bitrate, str(input_file), str(output_file)]
+        cmd = [VAC_ENC_EXE, '-b', bitrate, str(input_file), str(output_file)]
         
         try:
             proc = subprocess.Popen(
@@ -426,7 +426,7 @@ def worker_opus(slot_id):
             
             # --- IMPROVED READER LOOP ---
             # We read byte-by-byte or in small chunks, effectively looking for the carriage return updates.
-            # However, opusenc updates purely with \r. Reading large chunks is fine if we search via regex.
+            # However, vac-enc updates purely with \r. Reading large chunks is fine if we search via regex.
             # Using a larger buffer (64) prevents "splitting" the digit from the % sign.
             
             while True:

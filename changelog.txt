@@ -1,5 +1,24 @@
 Changelog
 
+v2.0
+---------------------------------
+• Updated Auto-Boost-Essential to v2.1.
+• bat-builder no longer asks which quality metric to use. Auto-Boost-Essential v2.1 uses XPSNR only.
+• Added a grain question to bat-builder. Grain is added back in the final encode to keep the picture natural & mitigate banding.
+  - Photon noise (default): a light, film-like noise. A minimum of 200 is suggested to mitigate banding.
+  - Auto film grain: the encoder matches the grain already in your video.
+  - Manual film grain: you pick the grain strength yourself.
+• Added new tools to the extras folder:
+  - add-subtitles: adds subtitles (.ass/.srt) and fonts to your MKV files.
+  - Breezemkvpropedit: a simple window for editing MKV track names and properties without remuxing.
+  - Inviska MKV Extract: pulls audio, subtitle or video tracks out of MKV files.
+  - create-discord-10mb-sample: makes a short video-only clip under 10 MB for sharing on Discord.
+  - clean-temp-files: deletes leftover files from compare.bat.
+  - ntfy-setup: get a phone notification when your encodes finish or fail (uses the free ntfy app).
+• audio-encoding\encode-opus-audio now uses vac-enc instead of opusenc.
+  - Quality improvement via libsoxr.
+  - Your bitrate settings in settings-encode-opus-audio.txt still work the same way.
+
 v1.4.5
 ---------------------------------
 • FAST_SPEED and FINAL_SPEED now accept a preset number as well as a name, for presets that have no name.
