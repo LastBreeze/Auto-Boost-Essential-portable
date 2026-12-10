@@ -5,7 +5,8 @@ cd /d "%~dp0.."
 :MENU
 cls
 echo For Windows 10 and 11, this will compress the VapourSynth and Tools folders
-echo to save about 60% of of space.
+echo using NTFS filesystem transparent compression to reduce these folders to
+echo about half the storage space. There is no downside to this on most systems.
 echo.
 echo Press 1 to continue.
 echo Press 2 to exit.
