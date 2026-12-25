@@ -1,7 +1,6 @@
 @echo off
-set "FAST_PARAMS=--crf 30 --enable-dlf 2 --luminance-qp-bias 10"
-set "FINAL_PARAMS=--crf 30 --enable-dlf 2 --luminance-qp-bias 10 --film-grain -1"
-set "FAST_SPEED=faster"
+set "FAST_PARAMS=--crf 30 --luminance-qp-bias 10"
+set "FINAL_PARAMS=--crf 30 --luminance-qp-bias 10 --film-grain -1"
 set "FINAL_SPEED=slow"
 :: To change quality, edit --crf in both FAST_PARAMS and FINAL_PARAMS so they stay matching.
 :: You can edit this file with Notepad++.
@@ -23,7 +22,7 @@ cls
 echo. > "tools\bat-used-%~nx0.txt"
 
 :: Call dispatch.py with parameters
-"VapourSynth\python.exe" "tools\dispatch.py" --final-speed %FINAL_SPEED% --fast-speed %FAST_SPEED% --fast-params "%FAST_PARAMS%" --final-params "%FINAL_PARAMS%"
+"VapourSynth\python.exe" "tools\dispatch.py" --final-speed %FINAL_SPEED% --fast-params "%FAST_PARAMS%" --final-params "%FINAL_PARAMS%"
 
 echo All tasks finished.
 pause

@@ -353,11 +353,6 @@ def worker_eac3(slot_id):
         
         status_suffix = ""
 
-        # Mono -> Stereo Upmix Ability
-        if channels == "1":
-            cmd.extend(['-ac', '2'])
-            status_suffix = " (Mono->Stereo)"
-
         cmd.append(str(output_file))
 
         slot_status[slot_id] = f"{slot_id+1}: [EAC3] {fname}.. Init ({display_ch} @ {bitrate_str}){status_suffix}"

@@ -50,7 +50,7 @@ def prompt_number(prompt_text, default, minimum, maximum, integer_only=False):
 
 
 # SVT-AV1-Essential names only some presets for --speed. Speed and effort always live in
-# FAST_SPEED / FINAL_SPEED, never in FAST_PARAMS / FINAL_PARAMS: a preset without a name is
+# FINAL_SPEED, never in FAST_PARAMS / FINAL_PARAMS: a preset without a name is
 # written as a bare number (FINAL_SPEED=1) and dispatch.py turns it into --preset for that
 # pass. Keeping --preset out of the params leaves the two param strings identical apart
 # from photon/film-grain, which is the rule the generated batch file documents.
@@ -74,20 +74,18 @@ def build_batch_script(crf, luminance_qp_bias, distortion_bias_preset, is_anime,
                        preset="4", grain_param="--photon-noise 200"):
     fast_params, final_params = params_for_content(
         crf, luminance_qp_bias, distortion_bias_preset, is_anime, grain_param)
-    fast_speed = "faster"
     # A named speed where SVT-AV1-Essential has one, otherwise the bare preset number.
     final_speed = SPEED_NAMES.get(preset, preset)
 
     script = "@echo off\n"
     script += f'set "FAST_PARAMS={fast_params}"\n'
     script += f'set "FINAL_PARAMS={final_params}"\n'
-    script += f'set "FAST_SPEED={fast_speed}"\n'
     script += f'set "FINAL_SPEED={final_speed}"\n'
     script += ":: To change quality, edit --crf in both FAST_PARAMS and FINAL_PARAMS so they stay matching.\n"
     script += ":: You can edit this file with Notepad++.\n"
     script += ":: FAST_PARAMS and FINAL_PARAMS must be matching with the exception of photon/film-grain:\n"
     script += ":: Only use --photon-noise or --film-grain in FINAL_PARAMS, adding it to FAST_PARAMS will break metrics.\n"
-    script += ":: FAST_SPEED and FINAL_SPEED take either a named speed or a preset number [-1-13]:\n"
+    script += ":: FINAL_SPEED takes either a named speed or a preset number [-1-13]:\n"
     script += "::   slower=2  slow=4  medium=5  fast=6  faster=8. Presets without a name, such as 1,\n"
     script += "::   are written as the number itself. Set the speed here, never --preset in the params.\n"
     if preset not in SPEED_NAMES:
@@ -105,7 +103,7 @@ def build_batch_script(crf, luminance_qp_bias, distortion_bias_preset, is_anime,
     script += ":: Call dispatch.py with parameters\n"
     script += (
         "\"VapourSynth\\python.exe\" \"tools\\dispatch.py\" "
-        "--final-speed %FINAL_SPEED% --fast-speed %FAST_SPEED% "
+        "--final-speed %FINAL_SPEED% "
         "--fast-params \"%FAST_PARAMS%\" --final-params \"%FINAL_PARAMS%\"\n\n"
     )
     script += "echo All tasks finished.\n"

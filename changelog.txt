@@ -1,5 +1,9 @@
 Changelog
 
+v2.1
+---------------------------------
+• Audio fix for opus encoder to assign 5.1 channels correctly
+
 v2.0
 ---------------------------------
 • Updated Auto-Boost-Essential to v2.1.
