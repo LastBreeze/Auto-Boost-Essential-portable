@@ -1,5 +1,14 @@
 Changelog
 
+v2.1.2
+---------------------------------
+• Fixed the version tag on output videos: versions with three parts, such as v2.1.1, were tagged as v2.1.
+
+v2.1.1
+---------------------------------
+• After the fast pass, the terminal now shows the fast pass file size and video bitrate.
+  - This is only the fast pass. The final output could be smaller.
+
 v2.1
 ---------------------------------
 • Audio fix for opus encoder to assign 5.1 channels correctly

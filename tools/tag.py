@@ -9,8 +9,8 @@ import html
 
 def get_script_version():
     """Extracts the latest version number from changelog.txt in the root dir."""
-    # Since we run in 'temp', root is one level up
-    changelog_path = os.path.join("..", "changelog.txt")
+    # changelog.txt sits in the project root, one level above tools\.
+    changelog_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "changelog.txt")
     version = "Unknown"
     if os.path.exists(changelog_path):
         try:
@@ -18,7 +18,8 @@ def get_script_version():
                 content = f.read()
                 # Grabs the first version match it finds, which should be the latest 
                 # at the top of a reverse-chronological changelog.
-                match = re.search(r"v(\d+\.\d+)", content)
+                # Accepts any number of parts: v2.1, v2.1.1, v2.1.1.3, ...
+                match = re.search(r"v(\d+(?:\.\d+)+)", content)
                 if match:
                     version = "v" + match.group(1)
         except Exception as e:

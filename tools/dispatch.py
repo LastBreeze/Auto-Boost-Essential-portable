@@ -341,6 +341,16 @@ def main():
             if params_flag not in final_cmd:
                 final_cmd.extend([params_flag, f"--preset {preset}{current_flags}"])
 
+        # essential-runner.py starts Auto-Boost-Essential.py unchanged and prints the
+        # fast pass size and bitrate once stage 1 is done. The fast pass is written to
+        # the script's temp folder: --temp if given, otherwise videos-input\<name>.
+        temp_dir = os.path.join(input_dir, name)
+        for flag in ("-t", "--temp"):
+            if flag in final_cmd[2:-1]:
+                temp_dir = os.path.join(input_dir, final_cmd[final_cmd.index(flag, 2) + 1])
+        fast_pass_file = os.path.join(temp_dir, f"{name}_fastpass.ivf")
+        final_cmd[1:2] = [os.path.join(tools_dir, "essential-runner.py"), fast_pass_file, main_script_target]
+
         # 3. Execute Auto-Boost (Silent Dispatch)
         # We rely on Auto-Boost-Essential.py's own progress bars for visibility
         encoding_success = False
